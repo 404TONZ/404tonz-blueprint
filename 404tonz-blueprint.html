@@ -72,7 +72,7 @@ select:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #parts b{display:block;font-size:11.5px;line-height:1.25}
 #parts small{display:block;color:#a9b5b0;font-size:11px;line-height:1.3}
 #parts [aria-pressed=true] small{color:#3d3310}
-#parts canvas{width:100%;height:auto;aspect-ratio:1;pointer-events:none}
+#parts canvas{background:radial-gradient(#a9b4bd66,#a9b4bd00 70%);width:100%;height:auto;aspect-ratio:1;pointer-events:none}
 button{transition:background .15s,transform .25s cubic-bezier(.34,1.56,.64,1)}
 button:active{transform:scale(.93);transition-duration:.06s}
 #parts canvas{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
@@ -98,7 +98,7 @@ details>:last-child{padding-bottom:10px!important}
 <body>
 <aside>
   <button id="lang"></button>
-  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.6</small></h1>
+  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.7</small></h1>
   <button id="upd" hidden></button>
   <p id="sub">ออกแบบบ้าน Once Human</p>
   <label id="style-row">สไตล์บ้าน <select id="style"></select></label>
@@ -265,9 +265,9 @@ const K = {
 const ING = {g:'กรวด (Gravel)', c:'แท่งทองแดง (Copper Ingot)', s:'เศษโลหะ (Metal Scraps)', l:'แก้ว (Glass)', a:'กาว (Adhesive)'};
 // [ชื่อ, เลขลายในโหมดสมจริง, สีผนัง, สีฐาน, สีเพดาน] เลือกสีให้แยกส่วนง่าย ไม่ได้ลอกสีจากเกม
 const MAT = {
-  wood:['ไม้',1,[.5,.37,.25],[.34,.25,.18],[.74,.57,.3]],
-  stone:['หิน',3,[.56,.57,.55],[.38,.39,.39],[.64,.6,.44]],
-  concrete:['คอนกรีต',4,[.77,.76,.72],[.57,.56,.53],[.84,.78,.58]],
+  wood:['ไม้',1,[.5,.37,.25],[.17,.125,.095],[.9,.7,.42]],
+  stone:['หิน',3,[.56,.57,.55],[.24,.245,.25],[.86,.7,.47]],
+  concrete:['คอนกรีต',4,[.77,.76,.72],[.38,.375,.36],[.95,.8,.56]],
 }, BRICK = [.72,.36,.21]; // หลังคาส้มอิฐทุกวัสดุ
 const skinOf = p => { const k = K[p.k], t = k.type, M = MAT[p.m]; // เลขลาย 5 = หลังคา, +8 = ฐาน, +12 = เพดาน, 2 = ลายไม้แนวตั้ง
   return t === 'roof' ? [5,BRICK] : t === 'base' ? [M[1]+8,M[3]] : t === 'ceil' ? [M[1]+12,M[4]] : [p.m === 'wood' && (t === 'post' || k.rail) ? 2 : M[1],M[2]]; };
@@ -778,9 +778,9 @@ function initSun() {
           c=lum(pow(skin(concrete,u/2.,.5,T,B,n),vec3(2.2)))*vec3(.86,.31,.14)*mix(1.,.75+.5*hs(vec2(floor(x),row)),near)*(1.-.35*near*(1.-smoothstep(0.,.05,min(j,1.-j))));shine=.03;
           c*=mix(.93,(1.12-.3*y)*(1.-.72*smoothstep(.86,.97,y)),near);n=normalize(n+B*(.22*near*(.5-y)));}
         else{
-          if(k>12.5){k-=12.;tone=vec3(1.75,1.42,.72);}else if(k>8.5){k-=8.;tone=vec3(.6);} // เพดานออกเหลือง ฐานเข้ม
+          if(k>12.5){k-=12.;tone=vec3(3.4,2.5,1.3);}else if(k>8.5){k-=8.;tone=vec3(k<2.5?.3:.4);} // เพดานเหลืองอ่อนอมส้ม ฐานไม้เข้มเกือบดำ
           if(k>1.5&&k<2.5){u=u.yx;vec3 h=T;T=B;B=h;}
-          if(k<2.5){c=skin(wood,u/2.3,1.1,T,B,n);shine=.05;}else{if(tone.r>1.)tone*=.62;if(k<3.5)c=skin(stone,u/2.7,1.6,T,B,n);else{c=skin(concrete,u/3.5,.7,T,B,n);shine=.03;}}
+          if(k<2.5){c=skin(wood,u/2.3,1.1,T,B,n);shine=.05;}else{if(tone.r>1.)tone*=k<3.5?.5:.36;if(k<3.5)c=skin(stone,u/2.7,1.6,T,B,n);else{c=skin(concrete,u/3.5,.7,T,B,n);shine=.03;}}
           c=pow(c,vec3(2.2));if(k<2.5)c=mix(c,vec3(lum(c))*vec3(1.14,1.,.8),.8)*.8;c*=tone;}
         c*=.86+.28*ns(u*.5);}
       vec3 sun=vec3(4.3,3.65,2.7),e;float d=max(dot(n,L),0.)*step(0.,dot(g,L));if(ground>.5)d=mix(d,1.,.25);
