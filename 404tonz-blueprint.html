@@ -42,6 +42,23 @@ kbd{font:600 11px/1 system-ui,sans-serif;min-width:18px;padding:3px 5px;text-ali
 li svg{width:14px;height:19px;flex:none;overflow:visible}
 li span{margin-left:3px}
 @media (max-width:760px){#keys{display:none}}
+#snap{background:#191e22;color:inherit;border:1px solid #3d484f;border-radius:8px;padding:16px;width:min(330px,calc(100vw - 24px));box-sizing:border-box;box-shadow:0 12px 40px #0009}
+#parts canvas{background:radial-gradient(#a9b4bd66,#a9b4bd00 70%)}
+#snap::backdrop{background:#0004}
+#px{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px}
+#px label{display:block;position:relative;margin:0;padding:9px 4px;text-align:center;background:#2a3238;border:1px solid #3d484f;border-radius:5px;cursor:pointer}
+#px label:has(:checked){background:#d9a441;border-color:#d9a441;color:#1b1706}
+#px label:has(:focus-visible){outline:2px solid #fff;outline-offset:1px}
+#px input{position:absolute;opacity:0}
+#px b,#px small{display:block}
+#px small{font-size:11px}
+#snap p{margin:0 0 12px;color:#a9b5b0;font-size:13px}
+#snap-go{display:flex;gap:6px;justify-content:flex-end}
+#snap-go button{padding:7px 14px}
+#snap #snap-ok{background:#2f6f62;border-color:#3f8d7d;font-weight:600}
+#upd{display:block;width:100%;margin:6px 0}
+#upd[hidden]{display:none}
+#upd.new{background:#d9a441;border-color:#d9a441;color:#1b1706;font-weight:700}
 #msg:empty{display:none}
 #msg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#191e22e6;border-radius:5px;padding:6px 10px;pointer-events:none;max-width:calc(100% - 24px)}
 #lang{float:right;padding:3px 8px;font-size:12px}
@@ -82,7 +99,8 @@ details>:last-child{padding-bottom:10px!important}
 <body>
 <aside>
   <button id="lang"></button>
-  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.4</small></h1>
+  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.5</small></h1>
+  <button id="upd" hidden></button>
   <p id="sub">ออกแบบบ้าน Once Human</p>
   <label id="style-row">สไตล์บ้าน <select id="style"></select></label>
   <button id="lucky">เซอร์ไพรส์! สุ่มออกแบบบ้านให้</button>
@@ -114,7 +132,7 @@ details>:last-child{padding-bottom:10px!important}
     <button id="xray">ใสทั้งหลัง (T)</button>
     <label id="clear-all">ทึบ <input type="range" id="alpha" min="0" max="90" value="0" aria-label="ปรับความใสทั้งหลัง"> ใส</label>
     <button id="hide">ซ่อนชั้นที่สูงกว่า (N)</button>
-    <button id="shot">บันทึกรูป (P)</button><select id="px" aria-label="ขนาดรูป"><option value="2160">4K</option><option value="1440">2K</option><option value="1080">1080p</option></select>
+    <button id="shot">บันทึกรูป (P)</button>
     <button id="undo">ย้อนกลับ (Ctrl+Z)</button>
   </div>
   <div id="box" hidden></div>
@@ -123,6 +141,16 @@ details>:last-child{padding-bottom:10px!important}
   <div id="credit">© 2026 404TONZ Blueprint</div>
   <ul id="keys"></ul>
   <div id="tip" hidden></div>
+  <dialog id="snap" aria-labelledby="snap-t"><form method="dialog">
+    <b id="snap-t">บันทึกรูปบ้าน</b>
+    <div id="px" role="radiogroup" aria-label="ขนาดรูป">
+      <label><input type="radio" name="px" value="2160" checked><b>4K</b><small>3840 × 2160</small></label>
+      <label><input type="radio" name="px" value="1440"><b>2K</b><small>2560 × 1440</small></label>
+      <label><input type="radio" name="px" value="1080"><b>1080p</b><small>1920 × 1080</small></label>
+    </div>
+    <p id="snap-to"></p>
+    <div id="snap-go"><button type="button" id="snap-no">ยกเลิก</button><button id="snap-ok" value="ok">บันทึก</button></div>
+  </form></dialog>
   <div id="msg" role="status"></div>
 </main>
 <script>
@@ -130,7 +158,7 @@ details>:last-child{padding-bottom:10px!important}
 // ข้อความต้นฉบับเป็นไทย ตารางนี้คือคำแปลอังกฤษ (ชื่อทางการของชิ้นอยู่ที่ K[..].o)
 const EN = {
   '404TONZ Blueprint – ออกแบบบ้าน Once Human':'404TONZ Blueprint – Once Human House Builder', 'ออกแบบบ้าน Once Human':'Once Human House Builder',
-  'เซอร์ไพรส์! สุ่มออกแบบบ้านให้':'Surprise me! Random house', 'สไตล์บ้าน':'House style', 'สุ่มทุกสไตล์':'Any style', 'คฤหาสน์หน้าจั่ว':'Gabled manor', 'บ้านขั้นบันได':'Stepped terraces', 'โหมดสมจริง (L)':'Realistic (L)', 'วางชิ้น':'Build', 'วางทั้งชุด':'Place group', 'หมุนชิ้น':'Rotate', 'พลิกซ้ายขวา':'Mirror image', 'เปลี่ยนจุดต่อ':'Switch snap point', 'ปรับสูงต่ำ':'Adjust height', 'ลบชิ้นนี้':'Demolish', 'ย้ายชิ้นนี้':'Relocate', 'ย้ายทั้งชุด':'Relocate group', 'คัดลอกชิ้นนี้':'Copy building part', 'เลือกทั้งหลัง':'Select entire building', 'สลับทึบ/ใส':'Solid / clear', 'เลือกชิ้นนี้':'Select', 'เลือกเพิ่ม':'Add to selection', 'ยกเลิก':'Cancel', 'หมุนมุมมอง (ลาก)':'Turn view (drag)', 'เลื่อนมุมมอง (ลาก)':'Move view (drag)', 'ซูม':'Zoom', 'เปลี่ยนชั้น':'Change floor', 'เลิกถือชิ้น':'Put piece away', 'คลุมเลือก (ลาก)':'Box select (drag)', 'กำลังย้าย':'Moving', 'ชิ้น ':'pieces', 'ชี้ที่ชิ้นก่อน แล้วค่อยกด':'Point at a piece first, then press', 'บันทึกรูป (P)':'Save image (P)', 'ขนาดรูป':'Image size', 'การ์ดจอเครื่องนี้ทำรูปขนาดนี้ไม่ไหว ลองเลือกขนาดเล็กลง':'This computer cannot make an image this large. Try a smaller size.', 'บันทึกรูปแล้ว':'Image saved', 'เครื่องนี้เปิดโหมดสมจริงไม่ได้ ใช้โหมดธรรมดาแทน':'Realistic mode does not work on this computer. Using the normal view.', 'โมเดิร์น':'Modern', 'กระท่อมไม้':'Wood cabin', 'ป้อมหิน':'Stone fort', 'หอคอยโค้ง':'Round tower', 'วิลล่ามีระเบียง':'Terrace villa',
+  'เซอร์ไพรส์! สุ่มออกแบบบ้านให้':'Surprise me! Random house', 'สไตล์บ้าน':'House style', 'สุ่มทุกสไตล์':'Any style', 'คฤหาสน์หน้าจั่ว':'Gabled manor', 'บ้านขั้นบันได':'Stepped terraces', 'โหมดสมจริง (L)':'Realistic (L)', 'วางชิ้น':'Build', 'วางทั้งชุด':'Place group', 'หมุนชิ้น':'Rotate', 'พลิกซ้ายขวา':'Mirror image', 'เปลี่ยนจุดต่อ':'Switch snap point', 'ปรับสูงต่ำ':'Adjust height', 'ลบชิ้นนี้':'Demolish', 'ย้ายชิ้นนี้':'Relocate', 'ย้ายทั้งชุด':'Relocate group', 'คัดลอกชิ้นนี้':'Copy building part', 'เลือกทั้งหลัง':'Select entire building', 'สลับทึบ/ใส':'Solid / clear', 'เลือกชิ้นนี้':'Select', 'เลือกเพิ่ม':'Add to selection', 'ยกเลิก':'Cancel', 'หมุนมุมมอง (ลาก)':'Turn view (drag)', 'เลื่อนมุมมอง (ลาก)':'Move view (drag)', 'ซูม':'Zoom', 'เปลี่ยนชั้น':'Change floor', 'เลิกถือชิ้น':'Put piece away', 'คลุมเลือก (ลาก)':'Box select (drag)', 'กำลังย้าย':'Moving', 'ชิ้น ':'pieces', 'ชี้ที่ชิ้นก่อน แล้วค่อยกด':'Point at a piece first, then press', 'เช็กอัปเดต':'Check for updates', 'กำลังเช็ก...':'Checking...', 'อัปเดตเป็น':'Update to', 'ใช้ตัวล่าสุดแล้ว':'You have the latest version', 'เช็กไม่ได้ ลองอีกครั้ง':'Could not check. Try again', 'กำลังอัปเดต เดี๋ยวเปิดให้ใหม่':'Updating. The program will reopen', 'บันทึกรูปบ้าน':'Save a picture of the house', 'บันทึก':'Save', 'กดบันทึกแล้วเลือกโฟลเดอร์กับตั้งชื่อไฟล์ได้เลย':'Press Save, then choose the folder and file name', 'ไฟล์จะอยู่ในโฟลเดอร์ดาวน์โหลด':'The file goes to your Downloads folder', 'กำลังทำรูป รอแป๊บ':'Making the picture, one moment', 'บันทึกรูปไม่ได้ ลองเลือกโฟลเดอร์อื่น':'Could not save the picture. Try another folder', 'บันทึกรูป (P)':'Save image (P)', 'ขนาดรูป':'Image size', 'การ์ดจอเครื่องนี้ทำรูปขนาดนี้ไม่ไหว ลองเลือกขนาดเล็กลง':'This computer cannot make an image this large. Try a smaller size.', 'บันทึกรูปแล้ว':'Image saved', 'เครื่องนี้เปิดโหมดสมจริงไม่ได้ ใช้โหมดธรรมดาแทน':'Realistic mode does not work on this computer. Using the normal view.', 'โมเดิร์น':'Modern', 'กระท่อมไม้':'Wood cabin', 'ป้อมหิน':'Stone fort', 'หอคอยโค้ง':'Round tower', 'วิลล่ามีระเบียง':'Terrace villa',
   'บันทึกไฟล์ไม่ได้ในหน้านี้':'Files cannot be saved from this page.', 'ล้างแล้ว กดย้อนกลับเพื่อเอาคืน':'Cleared. Press Undo to bring it back.',
   'ไม่มีชิ้นตรงนี้ให้ลบ':'No piece here to delete.', 'ความสูงฐาน:':'Foundation height:', 'ม.':'m', 'กด Alt ปรับสูงต่ำได้เฉพาะตอนถือฐาน':'Alt changes height only while you hold a foundation.',
   'ลบชิ้น (X)':'Delete piece (X)', 'สลับทึบ/ใส ทีละชิ้น (G)':'Solid/clear, one piece (G)',
@@ -236,7 +264,15 @@ const K = {
   p1:{n:'เสา',o:'@ Column',c:'13',g:gP,type:'post',tall:4}, p2:{n:'เสาครึ่ง',o:'1/2 @ Column',c:'5',g:gP,type:'post',tall:2},
 };
 const ING = {g:'กรวด (Gravel)', c:'แท่งทองแดง (Copper Ingot)', s:'เศษโลหะ (Metal Scraps)', l:'แก้ว (Glass)', a:'กาว (Adhesive)'};
-const MAT = {wood:['ไม้',[.45,.35,.25]], stone:['หิน',[.56,.57,.55]], concrete:['คอนกรีต',[.77,.76,.72]]};
+const MAT = {wood:['ไม้'], stone:['หิน'], concrete:['คอนกรีต']};
+// ผิวตามในเกม [เลขลายในโหมดสมจริง, สีในโหมดธรรมดา]: หลังคาเขียว/ส้ม/ดำ ผนังน้ำตาล/ขาว/ซีเมนต์ดำ พื้นไม้/ลายหิน/คอนกรีตดำ
+const SKIN = {
+  roof:{wood:[5,[.2,.43,.3]], stone:[6,[.68,.39,.25]], concrete:[7,[.21,.21,.23]]},
+  wall:{wood:[8,[.52,.34,.2]], stone:[9,[.86,.83,.76]], concrete:[4,[.25,.25,.26]]},
+  floor:{wood:[10,[.43,.36,.28]], stone:[3,[.56,.57,.55]], concrete:[11,[.23,.23,.25]]},
+  part:{wood:[1,[.45,.35,.25]], stone:[3,[.56,.57,.55]], concrete:[4,[.25,.25,.26]]},
+};
+const skinOf = p => { const k = K[p.k], t = k.type; if (p.m === 'wood' && (t === 'post' || k.rail)) return [2,SKIN.part.wood[1]]; /* 2 = ลายไม้แนวตั้ง */ return SKIN[k.rail || t === 'post' ? 'part' : t === 'base' || t === 'ceil' ? 'floor' : SKIN[t] ? t : 'part'][p.m]; };
 const isFloor = p => K[p.k].type === 'base' || K[p.k].type === 'ceil';
 const aloft = k => ['ceil','roof'].includes(K[k].type) || !!K[k].sky; // ชิ้นที่ lv นับจากหัวผนัง
 const storey = p => aloft(p.k) ? p.lv - 1 : p.lv;
@@ -697,11 +733,11 @@ function initGL() {
   const sh = (t,s) => { const o = gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); return o; };
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec3 p,n,c;uniform mat4 m;varying vec3 v;
-    void main(){gl_Position=m*vec4(p,1.);float l=dot(n,n)<.1?1.:.68+.32*dot(n,normalize(vec3(.45,.8,.3)));v=c*l;}`));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 v;uniform float a;void main(){gl_FragColor=vec4(v,a);}`));
+    void main(){gl_Position=m*vec4(p,1.);float l=dot(n,n)<.1?1.:.68+.32*dot(n,normalize(vec3(.45,.8,.3)));v=vec3(mod(c.r,2.),c.gb)*l;}`));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 v;uniform float a,ink;void main(){gl_FragColor=vec4(mix(v,vec3(1.),ink),a);}`));
   ['p','n','c'].forEach((n,i) => { loc[n] = i; gl.bindAttribLocation(pr,i,n); gl.enableVertexAttribArray(i); });
   gl.linkProgram(pr); gl.useProgram(pr); loc.pr = pr; sun = null;
-  loc.m = gl.getUniformLocation(pr,'m'); loc.a = gl.getUniformLocation(pr,'a');
+  loc.m = gl.getUniformLocation(pr,'m'); loc.a = gl.getUniformLocation(pr,'a'); loc.ink = gl.getUniformLocation(pr,'ink');
   bufs = {tri:gl.createBuffer(), line:gl.createBuffer(), animT:gl.createBuffer(), animL:gl.createBuffer(), ghost:gl.createBuffer(), grid:gl.createBuffer()};
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); /* ให้สีไฮไลต์ทับผิวเดิมที่ลึกเท่ากันได้ */ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1,1); gl.clearColor(.125,.149,.169,1);
@@ -709,6 +745,7 @@ function initGL() {
 /* ---------- โหมดสมจริง: แดด เงา ท้องฟ้า หญ้า สร้างเมื่อเปิดใช้ครั้งแรก ---------- */
 let real = false, sun = null, shade = true; // shade = บ้านเปลี่ยน ต้องวาดแผนที่เงาใหม่
 const SUN = [.88,.56,.24], SHADOW = 2048, SHOTS = 192; // SHOTS = จำนวนทิศแสงที่เฉลี่ยกันเป็นภาพนิ่ง
+const FEW = 24, TILE = 512; // แสงฟ้าตอนกล้องขยับ: 24 ทิศ เก็บเงารวมในแผ่นเดียว 6×4 ช่อง
 const SKY = {top:[.13,.32,.8], low:[.72,.9,1.12], soil:[.2,.22,.1]};
 const unit = v => { const n = Math.hypot(...v); return v.map(k => k/n); }, SUNDIR = unit(SUN);
 function initSun() {
@@ -722,11 +759,14 @@ function initSun() {
     vec3 air(vec3 d){float s=max(dot(d,${v3(SUNDIR)}),0.);return mix(${v3(SKY.low)},${v3(SKY.top)},1.-exp(-4.5*max(d.y,0.)))+vec3(1.,.75,.45)*(.35*pow(s,8.)+1.2*pow(s,180.));}
     vec3 film(vec3 x){x*=.4;x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);return pow(x,vec3(1./2.2));}`;
   // แสงต่อหนึ่งรอบ = แดดหนึ่งทิศ + ฟ้าหนึ่งทิศ (full=1) หรือแสงฟ้าประมาณเอาตอนกล้องขยับ (full=0)
-  const light = make(`attribute vec3 p,n,c;uniform mat4 m,s,s2;varying vec3 w,o,v;varying vec4 q,q2;void main(){w=p;o=n;v=c;q=s*vec4(p+n*.02,1.);q2=s2*vec4(p+n*.02,1.);gl_Position=m*vec4(p,1.);}`,
-    `varying vec3 w,o,v;varying vec4 q,q2;uniform sampler2D map,map2,wood,stone,concrete,grass;uniform vec3 L,D,glow,eye;uniform float a,ground,full;${common}
+  const light = make(`attribute vec3 p,n,c;uniform mat4 m,s,s2;varying vec3 w,o,v;varying vec4 q,q2;varying float id;void main(){w=p;o=n;id=floor(c.r*.5);v=vec3(mod(c.r,2.),c.gb);q=s*vec4(p+n*.02,1.);q2=s2*vec4(p+n*.02,1.);gl_Position=m*vec4(p,1.);}`,
+    `varying vec3 w,o,v;varying vec4 q,q2;varying float id;uniform sampler2D map,map2,wood,stone,concrete,grass;uniform vec3 L,D,glow,eye,mid,dirs[${FEW}],glows[${FEW}];uniform sampler2D few;uniform float a,ground,full,size;${common}
     float at(sampler2D t,vec3 k,vec2 e){return step(min(k.z,1.)-.0006,dot(texture2D(t,k.xy+e),vec4(1.,1./255.,1./65025.,0.)));}
     float lit(sampler2D t,vec4 p){vec3 k=p.xyz*.5+.5;if(k.x<0.||k.y<0.||k.x>1.||k.y>1.)return 1.;if(full>.5)return at(t,k,vec2(0));float r=0.;
       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)r+=at(t,k,vec2(i,j)/${SHADOW}.);return r/9.;}
+    vec3 around(vec3 n,vec3 g){vec3 e=vec3(0),p=(w+g*.05-mid)/size;
+      for(int i=0;i<${FEW};i++){vec3 d=dirs[i];float k=dot(n,d);if(k<=0.)continue;vec3 r=normalize(vec3(d.z,0.,-d.x)),z=vec3(dot(r,p),dot(cross(d,r),p),-dot(d,p))*.5+.5;float j=float(i),v=1.;
+        if(z.x>.002&&z.y>.002&&z.x<.998&&z.y<.998)v=step(min(z.z,1.)-.0025,dot(texture2D(few,(z.xy+vec2(mod(j,6.),floor(j/6.)))/vec2(6.,4.)),vec4(1.,1./255.,1./65025.,0.)));e+=glows[i]*k*v;}return e;}
     float lum(vec3 c){return dot(c,vec3(.4,.5,.1));}
     vec3 skin(sampler2D t,vec2 u,float deep,vec3 T,vec3 B,inout vec3 n){vec3 c=texture2D(t,u).rgb;float e=1./700.,h=lum(c);
       n=normalize(n-deep*((lum(texture2D(t,u+vec2(e,0)).rgb)-h)*T+(lum(texture2D(t,u+vec2(0,e)).rgb)-h)*B));return c;}
@@ -734,12 +774,22 @@ function initSun() {
       if(ground>.5){vec2 u=w.xz;c=mix(texture2D(grass,u/5.3).rgb,texture2D(grass,vec2(u.y-u.x,u.x+u.y)/17.).rgb,.35);
         c=pow(c,vec3(2.2))*v*(.4+.4*ns(u*.13)+.3*ns(u*.6));c=mix(c,c.g*vec3(.82,.95,.36),.2+.3*smoothstep(.4,.8,ns(u*.07+9.)));c=mix(c,vec3(lum(c)),.22);}
       else{vec3 T=abs(n.y)>.98?vec3(1,0,0):normalize(vec3(n.z,0.,-n.x)),B=cross(n,T);if(B.y<0.||abs(n.y)>.98&&B.z<0.)B=-B;vec2 u=vec2(dot(w,T),dot(w,B));
-        if(v.b>.255&&v.r>v.b*1.6){u=u.yx;vec3 k=T;T=B;B=k;}
-        if(v.r>v.b*1.6){c=skin(wood,u/2.3,1.1,T,B,n);shine=.05;}else if(v.r<.65)c=skin(stone,u/2.7,1.6,T,B,n);else{c=skin(concrete,u/3.5,.7,T,B,n);shine=.03;}
-        c=pow(c,vec3(2.2))*(.86+.28*ns(u*.5));if(shine>.04)c=mix(c,vec3(lum(c))*vec3(1.14,1.,.8),.8)*.74;}
+        float k=floor(id+.5),near=clamp(1.3-far/45.,.12,1.);
+        if(k>4.5&&k<7.5){ // หลังคา: 5 แผ่นไม้เขียว 6 กระเบื้องส้ม 7 กระเบื้องดำ ลายจางเมื่อไกล ภาพจึงไม่ยิบตอนหมุน
+          float tall=k<5.5?.46:k<6.5?.17:.3,r=u.y/tall,row=floor(r),y=fract(r),lip=smoothstep(.86,.97,y);
+          if(k<5.5){vec2 z=vec2(u.y,u.x+hs(vec2(row,3.))*2.3)/2.3;c=skin(wood,z,1.1,B,T,n);c=pow(c,vec3(2.2));float g=lum(c),old=smoothstep(.62,.8,ns(u*vec2(9.,2.2)));c=mix(g*vec3(.42,1.12,.68),vec3(g)*vec3(1.15,1.15,1.),old*.45);}
+          else{float x=u.x/(k<6.5?.3:.42)+mod(row,2.)*.5,q3=hs(vec2(floor(x),row)),j=fract(x);c=pow(skin(concrete,u/2.,.5,T,B,n),vec3(2.2));c=lum(c)*(k<6.5?vec3(.86,.31,.14):vec3(.085,.087,.098))*mix(1.,.75+.5*q3,near);c*=1.-.35*near*(1.-smoothstep(.0,.05,min(j,1.-j)));shine=k<6.5?.03:.06;}
+          c*=mix(.93,(1.12-.3*y)*(1.-.72*lip),near);n=normalize(n+B*(.22*near*(.5-y)));}
+        else if(k>2.5&&k<3.5)c=pow(skin(stone,u/2.7,1.6,T,B,n),vec3(2.2));
+        else if(k>10.5){float m=ns(u*1.1+ns(u*2.6)*1.6);c=lum(pow(skin(concrete,u/3.5,.4,T,B,n),vec3(2.2)))*vec3(.075,.077,.086)+vec3(.1,.1,.11)*(1.-smoothstep(0.,.035,abs(m-.5)))*near;shine=.08;} // หินอ่อนดำมีลายเส้นจาง
+        else if(k>3.5&&k<4.5){c=lum(pow(skin(concrete,u/3.5,.7,T,B,n),vec3(2.2)))*vec3(.115,.117,.125);shine=.05;}
+        else if(k>8.5&&k<9.5)c=mix(vec3(1.),pow(skin(concrete,u/3.5,.4,T,B,n),vec3(2.2))*1.75,.7)*vec3(.74,.7,.61);
+        else{if(k>1.5&&k<2.5){u=u.yx;vec3 h=T;T=B;B=h;}c=pow(skin(wood,u/2.3,1.1,T,B,n),vec3(2.2));shine=.05;float g=lum(c);
+          c=k>7.5&&k<8.5?mix(c,g*vec3(1.3,1.,.68),.6)*.78:k>9.5?mix(c,g*vec3(1.1,1.,.84),.88)*.86:mix(c,g*vec3(1.14,1.,.8),.8)*.74;}
+        c*=.86+.28*ns(u*.5);}
       vec3 sun=vec3(4.3,3.65,2.7),e;float d=max(dot(n,L),0.)*step(0.,dot(g,L));if(ground>.5)d=mix(d,1.,.25);
       e=c*sun*d*lit(map,q);
-      if(full>.5)e+=c*(glow*max(dot(n,D),0.)*lit(map2,q2)+vec3(.05,.045,.04));else e+=c*mix(vec3(.13,.13,.09),vec3(.42,.5,.62),n.y*.5+.5);
+      e+=c*((full>.5?glow*max(dot(n,D),0.)*lit(map2,q2):around(n,g))+vec3(.05,.045,.04));
       if(shine>0.){vec3 h=normalize(L+normalize(eye-w));e+=sun*shine*pow(max(dot(n,h),0.),24.)*lit(map,q);}
       if(ground>.5)e=mix(e,vec3(.33,.45,.44),.85*smoothstep(60.,280.,far));gl_FragColor=vec4(full>.5?e:film(e),a);}`);
   const depth = make(`attribute vec3 p;uniform mat4 s;void main(){gl_Position=s*vec4(p,1.);}`,`void main(){vec3 e=fract(gl_FragCoord.z*vec3(1.,255.,65025.));e.xy-=e.yz/255.;gl_FragColor=vec4(e,1.);}`);
@@ -750,13 +800,15 @@ function initSun() {
       if(d.y>.015){vec2 q=d.xz/(d.y+.12)*1.1;float g=smoothstep(.5,.78,puff(q)),t=puff(q+${v3(SUNDIR)}.xz*.22);c=mix(c,mix(vec3(1.9,1.8,1.65),vec3(.72,.78,.9),smoothstep(.45,.8,t)),.9*g*smoothstep(.015,.22,d.y));}
       vec2 z=normalize(d.xz);for(int i=0;i<3;i++){float j=float(i),h=.075-.024*j+.05*(ns(z*(3.+j*2.)+j*7.)-.5)+.006*ns(z*(70.+j*50.));c=mix(c,mix(vec3(.55,.68,.8),vec3(.13,.19,.1),.25+.25*j),smoothstep(h+.0015,h-.0015,d.y));}
       gl_FragColor=vec4(full>.5?c:film(c),1.);}`);
-  const copy = make(flat, `varying vec2 k;uniform sampler2D map;uniform float full;${common}void main(){vec3 c=texture2D(map,k*.5+.5).rgb;gl_FragColor=vec4(full>.5?c:film(c)+(hs(gl_FragCoord.xy)-.5)/255.,1.);}`);
+  const copy = make(flat, `varying vec2 k;uniform sampler2D map;uniform float full,a;${common}void main(){vec3 c=texture2D(map,k*.5+.5).rgb;gl_FragColor=vec4(full>.5?c:film(c)+(hs(gl_FragCoord.xy)-.5)/255.,a);}`);
   const texture = (w,h,type) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,type,null);
     for (const [k,v] of [['MIN_FILTER','NEAREST'],['MAG_FILTER','NEAREST'],['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v]); return t; };
   const target = (w,h,type,deep = true) => { const tex = texture(w,h,type), fb = gl.createFramebuffer(), rb = deep && gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
     if (rb) { gl.bindRenderbuffer(gl.RENDERBUFFER,rb); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb); }
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER,null); return {tex,fb,ok,free() { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); if (rb) gl.deleteRenderbuffer(rb); }}; };
-  const shadow = [0,1].map(() => target(SHADOW,SHADOW,gl.UNSIGNED_BYTE)); if (!shadow[1].ok) throw Error('shadow');
+  const shadow = [0,1].map(() => target(SHADOW,SHADOW,gl.UNSIGNED_BYTE)); shadow.push(target(TILE*6,TILE*4,gl.UNSIGNED_BYTE)); if (!shadow.every(t => t.ok)) throw Error('shadow');
+  const dirs = Array.from({length:FEW},(_,i) => { const low = i >= 18, y = low ? -(i-17.5)/6 : (i+.5)/18, q = Math.sqrt(1-y*y), t = i*2.39996; return [q*Math.cos(t),y,q*Math.sin(t)]; });
+  const glows = dirs.map(([,y]) => y < 0 ? SKY.soil.map(v => v*2/6) : SKY.low.map((v,j) => (v+(SKY.top[j]-v)*(1-Math.exp(-4.5*y)))*2/18*1.25));
   const half = gl.getExtension('OES_texture_half_float'); gl.getExtension('EXT_color_buffer_half_float');
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const skins = ['wood','stone','concrete','grass'].map(k => { const t = texture(1,1,gl.UNSIGNED_BYTE), i = new Image(); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array({wood:[130,87,58,255],stone:[129,127,122,255],concrete:[193,186,176,255],grass:[94,120,39,255]}[k]));
@@ -776,22 +828,25 @@ function initSun() {
     for (let j=0;j<LEAF;j++) { const b = blob[j%7], y = R()*2-1, q = Math.sqrt(1-y*y), g = R()*Math.PI*2, n = [q*Math.cos(g),y,q*Math.sin(g)], c = n.map((k,h) => k*b[3]*(.75+R()*.35)+b[h]), k = tint*(.45+.75*(c[1]-H0)/(5*s))*(.8+R()*.4), e = () => (R()-.5)*1.15*s;
       for (let h=0;h<3;h++) v(x+c[0]+e(),c[1]+e(),z+c[2]+e(),k,k*.85,n); } }
   const grass = gl.createBuffer(), quad = gl.createBuffer(); put(grass,o); put(quad,[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].flatMap(q => [...q,0,0,0,0,0,0,0]));
-  sun = {light,depth,sky,copy,shadow,skins,grass,quad,n:at/9,m:[new Float32Array(16),new Float32Array(16)],texture,target,half:half && half.HALF_FLOAT_OES,key:'',shots:0}; shade = true;
+  sun = {dirs,glows,light,depth,sky,copy,shadow,skins,grass,quad,n:at/9,m:[new Float32Array(16),new Float32Array(16)],texture,target,half:half && half.HALF_FLOAT_OES,key:'',shots:0}; shade = true;
 }
-function castFrom(L, i) { // วาดแผนที่เงาของบ้านจากทิศ L ลงช่อง i
-  const {c,q} = sun.box, r = unit([L[2],0,-L[0]]), u = cross(L,r), m = []; for (let j=0;j<3;j++) m.push(r[j]/q,u[j]/q,-L[j]/q,0); m.push(-dot(r,c)/q,-dot(u,c)/q,dot(L,c)/q,1); sun.m[i].set(m);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,sun.shadow[i].fb); gl.viewport(0,0,SHADOW,SHADOW); gl.disable(gl.BLEND); gl.clearColor(1,1,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(sun.depth.pr); gl.uniformMatrix4fv(sun.depth.s,false,sun.m[i]); if (opaqueN) { use(bufs.tri); gl.drawArrays(gl.TRIANGLES,0,opaqueN); }
+function castFrom(L, i, tile = -1) { // วาดแผนที่เงาของบ้านจากทิศ L ลงแผ่น i; tile = ช่องในแผ่นรวม
+  const {c,q} = sun.box, r = unit([L[2],0,-L[0]]), u = cross(L,r), m = []; for (let j=0;j<3;j++) m.push(r[j]/q,u[j]/q,-L[j]/q,0); m.push(-dot(r,c)/q,-dot(u,c)/q,dot(L,c)/q,1); const M = tile < 0 ? sun.m[i] : new Float32Array(16); M.set(m);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sun.shadow[i].fb); if (tile < 0) gl.viewport(0,0,SHADOW,SHADOW); else gl.viewport(tile%6*TILE,Math.floor(tile/6)*TILE,TILE,TILE); gl.disable(gl.BLEND); if (tile < 1) { gl.clearColor(1,1,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); }
+  gl.useProgram(sun.depth.pr); gl.uniformMatrix4fv(sun.depth.s,false,M); if (opaqueN) { use(bufs.tri); gl.drawArrays(gl.TRIANGLES,0,opaqueN); }
+  if (animT[0]) { use(bufs.animT); gl.drawArrays(gl.TRIANGLES,0,animT[0]); } // ชิ้นที่กำลังเด้งก็มีเงา
   gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.clearColor(.125,.149,.169,1);
 }
 function paintShadow() { // บ้านเปลี่ยน: วัดกรอบบ้านใหม่ แล้วเริ่มสะสมแสงใหม่
   shade = false; sun.key = ''; const vis = visible(), mm = f => { const v = vis.map(f); return v.length ? [Math.min(...v),Math.max(...v)] : [0,0]; }, X = mm(p => p.x), Y = mm(alt), Z = mm(p => p.z), mid = v => (v[0]+v[1])/2;
-  sun.box = {c:[mid(X),mid(Y),mid(Z)], q:Math.hypot(X[1]-X[0],Y[1]-Y[0],Z[1]-Z[0])/2+U*1.6}; castFrom(SUNDIR,0);
+  const near = v => Math.round(v/U)*U; // ปัดกรอบเป็นช่อง วางชิ้นเพิ่มแล้วขอบเงาเดิมไม่ขยับ
+  sun.box = {c:[near(mid(X)),near(mid(Y)),near(mid(Z))], q:Math.ceil((Math.hypot(X[1]-X[0],Y[1]-Y[0],Z[1]-Z[0])/2+U*2.5)/U/2)*U*2}; castFrom(SUNDIR,0); sun.dirs.forEach((d,i) => castFrom(d,2,i));
 }
 function setLight(m, eye, L, full, D = [0,1,0], glow = [0,0,0]) { // เปิดโปรแกรมแสงพร้อมค่าทั้งหมด
   const k = sun.light; gl.useProgram(k.pr); gl.uniformMatrix4fv(k.m,false,m); gl.uniformMatrix4fv(k.s,false,sun.m[0]); gl.uniformMatrix4fv(k.s2,false,sun.m[1]);
   gl.uniform3fv(k.L,L); gl.uniform3fv(k.D,D); gl.uniform3fv(k.glow,glow); gl.uniform3fv(k.eye,eye); gl.uniform1f(k.full,full); gl.uniform1f(k.a,1);
-  [sun.shadow[0].tex,sun.shadow[1].tex,...sun.skins].forEach((t,i) => { gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(k[['map','map2','wood','stone','concrete','grass'][i]],i); }); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform3fv(k['dirs[0]'],sun.dirs.flat()); gl.uniform3fv(k['glows[0]'],sun.glows.flat()); gl.uniform3fv(k.mid,sun.box.c); gl.uniform1f(k.size,sun.box.q);
+  [sun.shadow[0].tex,sun.shadow[1].tex,...sun.skins,sun.shadow[2].tex].forEach((t,i) => { gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(k[['map','map2','wood','stone','concrete','grass','few'][i]],i); }); gl.activeTexture(gl.TEXTURE0);
 }
 function scenery(m, {b,r,u,eye}, fx, fy, full, L = SUNDIR, D, glow) { // ฟ้า หญ้า แล้วตั้งแสงไว้ให้บ้าน
   const y = sun.sky; gl.useProgram(y.pr); gl.uniform3fv(y.b,b); gl.uniform3fv(y.r,r); gl.uniform3fv(y.u,u); gl.uniform2f(y.f,fx,fy); gl.uniform1f(y.full,full); gl.depthMask(false); use(sun.quad); gl.drawArrays(gl.TRIANGLES,0,6); gl.depthMask(true);
@@ -814,15 +869,16 @@ function gather(count, w, h, m, eyes, fx, fy) { // สะสมแสงเพ�
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); castFrom(SUNDIR,0); gl.viewport(0,0,w,h);
 }
-function stamp(tex, full) { const k = sun.copy; gl.useProgram(k.pr); gl.uniform1f(k.full,full); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(k.map,0); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); use(sun.quad); gl.drawArrays(gl.TRIANGLES,0,6); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }
+function stamp(tex, full, a = 1) { const k = sun.copy; gl.useProgram(k.pr); gl.uniform1f(k.full,full); gl.uniform1f(k.a,a); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(k.map,0); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); use(sun.quad); gl.drawArrays(gl.TRIANGLES,0,6); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }
 function put(b, data) { gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,data.BYTES_PER_ELEMENT ? data : new Float32Array(data),gl.DYNAMIC_DRAW); }
 function use(b) { gl.bindBuffer(gl.ARRAY_BUFFER,b); ['p','n','c'].forEach((n,i) => gl.vertexAttribPointer(loc[n],3,gl.FLOAT,false,36,i*12)); }
 // see = ชิ้นใส ใช้เส้นสว่างให้เห็นบนพื้นมืด; [wide,tall,rise] = ยืดหดและยกตอนมีโมชั่น
 function emit(p, col, tr, ln, see, [wide,tall,rise] = [1,1,0]) {
-  if (p.m === 'wood' && (K[p.k].type === 'post' || K[p.k].rail)) col = [col[0],col[1],col[2]+.01]; // โหมดสมจริงอ่านค่านี้แล้ววางลายไม้แนวตั้ง
-  const M = mesh(p), [cx,cy,cz] = M.at, c = Math.cos(p.a), s = Math.sin(p.a), y = alt(p)+rise, dark = col.map(v => see ? v*.35+.65 : v*.45);
+  const own = !col, [id,tone] = own ? skinOf(p) : [0,col], under = own && K[p.k].type === 'roof' && SKIN.part.wood; col = tone; // under = ใต้หลังคาเป็นไม้เหมือนในเกม
+  const tint = (k,v) => [v[0]+2*k,v[1],v[2]], face = tint(id,col), back = under && tint(...under), dim = col[0]+col[1]+col[2] < .9;
+  const M = mesh(p), [cx,cy,cz] = M.at, c = Math.cos(p.a), s = Math.sin(p.a), y = alt(p)+rise, dark = col.map(v => see ? v*.35+.65 : dim ? v+.2 : v*.45); // ของสีดำใช้เส้นสว่างกว่าผิว
   const pos = (a,b,d) => { a = cx+(a-cx)*wide; d = cz+(d-cz)*wide; return [a*c-d*s+p.x, cy+(b-cy)*tall+y, a*s+d*c+p.z]; };
-  for (let i=0;i<M.t.length;i+=6) { const [a,b,d,e,f,g] = M.t.slice(i,i+6); tr.push(...pos(a,b,d), e*c-g*s, f, e*s+g*c, ...col); }
+  for (let i=0;i<M.t.length;i+=6) { const [a,b,d,e,f,g] = M.t.slice(i,i+6); tr.push(...pos(a,b,d), e*c-g*s, f, e*s+g*c, ...(back && f < .05 ? back : face)); }
   for (let i=0;i<M.l.length;i+=3) ln.push(...pos(M.l[i],M.l[i+1],M.l[i+2]), 0,0,0, ...dark);
 }
 
@@ -850,7 +906,7 @@ function step(now) {
       if (t >= 1 || a.kind !== 'out' && !vis.has(p)) { anims.delete(p); done = true; } else live.push([p, MOVE[a.kind][1](t)]);
     }
     for (const see of [false,true]) {
-      for (const [p,m] of live) if (!!(xray || p.g) === see) emit(p, MAT[p.m][1], tr, ln, see, m);
+      for (const [p,m] of live) if (!!(xray || p.g) === see) emit(p, null, tr, ln, see, m);
       animT[+see] = tr.length/9; animL[+see] = ln.length/9;
     }
     put(bufs.animT,tr); put(bufs.animL,ln); if (done) rebuild();
@@ -880,9 +936,9 @@ function step(now) {
 function rebuild() {
   if (!gl) return;
   const tr = [], ln = [], vis = visible().filter(p => !anims.has(p)), see = p => xray || p.g; glass = [];
-  for (const p of vis) if (!see(p)) emit(p, MAT[p.m][1], tr, ln);
+  for (const p of vis) if (!see(p)) emit(p, null, tr, ln);
   opaqueN = tr.length/9; lineO = ln.length/9;
-  for (const p of vis) if (see(p)) { const s = tr.length/9; emit(p, MAT[p.m][1], tr, ln, true); glass.push({s, n:tr.length/9-s, p}); }
+  for (const p of vis) if (see(p)) { const s = tr.length/9; emit(p, null, tr, ln, true); glass.push({s, n:tr.length/9-s, p}); }
   triN = tr.length/9; lineN = ln.length/9; shade = true; put(bufs.tri,tr); put(bufs.line,ln); draw();
 }
 function rebuildGrid() {
@@ -900,7 +956,7 @@ function view() {
   return {b,r,u,eye};
 }
 function draw() { if (gl && !dirty) { dirty = true; requestAnimationFrame(frame); } } // วาดเฉพาะตอนมีการเปลี่ยน จึงไม่กินเครื่องตอนว่าง
-function frame(now) { dirty = false; if (sun) sun.pace = now-last < 30 ? 4 : 1; /* เครื่องช้าทำทีละน้อย ภาพจะได้ไม่กระตุก */ if (gl) { step(now); paint(); } }
+function frame(now) { dirty = false; if (animT[1]) shade = true; if (sun) sun.pace = now-last < 30 ? 4 : 1; /* เครื่องช้าทำทีละน้อย ภาพจะได้ไม่กระตุก */ if (gl) { step(now); paint(); } }
 function paint(W, tall) { // W, tall = ขนาดรูปที่บันทึก ไม่ใส่ = ขนาดจอ
   const q = Math.min(devicePixelRatio||1, 1.5), w = W || Math.round(cv.clientWidth*q), h = tall || Math.round(cv.clientHeight*q);
   const FV = W ? FOV*Math.max(1,cv.clientWidth/cv.clientHeight/(W/tall)) : FOV, thick = W ? Math.max(1,Math.round(tall/900)) : 1; // จอกว้างกว่ารูปก็เห็นครบไม่โดนตัดข้าง
@@ -912,15 +968,15 @@ function paint(W, tall) { // W, tall = ขนาดรูปที่บัน�
   m.push(-sx*dot(r,eye), -sy*dot(u,eye), -A*z+B, z);
   gl.useProgram(loc.pr); gl.uniformMatrix4fv(loc.m,false,new Float32Array(m));
   if (real) { // กล้องนิ่งแล้วค่อยสะสมแสง ระหว่างขยับใช้แสงแบบเร็ว
-    const M = new Float32Array(m), eyes = {b,r,u,eye}, fx = FV*w/h, key = [w,h,...m].join(), still = sun.half && !animT[1]; let done = false;
-    if (still && (W || key === sun.key)) { gather(W ? SHOTS : sun.pace,w,h,M,eyes,fx,FV); done = sun.half && sun.shots >= (W ? 1 : 24); if (sun.half && sun.shots < SHOTS) draw(); }
+    const M = new Float32Array(m), eyes = {b,r,u,eye}, fx = FV*w/h, key = [w,h,...m].join(), still = sun.half && !animT[1]; let done = 0;
+    if (still && (W || key === sun.key)) { gather(W ? SHOTS : sun.pace,w,h,M,eyes,fx,FV); done = !sun.half ? 0 : W ? 1 : Math.max(0,Math.min(1,(sun.shots-16)/90)); if (sun.half && sun.shots < SHOTS) draw(); }
     else if (still) { sun.key = key; sun.shots = 0; draw(); }
-    if (done) { stamp(sun.pile.all.tex,0); gl.colorMask(false,false,false,false); gl.useProgram(loc.pr); use(sun.grass); gl.drawArrays(gl.TRIANGLES,0,6); use(bufs.tri); gl.drawArrays(gl.TRIANGLES,0,opaqueN); gl.colorMask(true,true,true,true); setLight(M,eye,SUNDIR,0); gl.uniform1f(sun.light.ground,0); }
-    else scenery(M,eyes,fx,FV,0);
+    if (done < 1) { scenery(M,eyes,fx,FV,0); if (done) { use(bufs.tri); gl.drawArrays(gl.TRIANGLES,0,opaqueN); stamp(sun.pile.all.tex,0,done); setLight(M,eye,SUNDIR,0); gl.uniform1f(sun.light.ground,0); } } // ค่อยๆ ผสมเข้าไป แสงจึงไม่กระตุก
+    else { stamp(sun.pile.all.tex,0); gl.colorMask(false,false,false,false); gl.useProgram(loc.pr); use(sun.grass); gl.drawArrays(gl.TRIANGLES,0,6); use(bufs.tri); gl.drawArrays(gl.TRIANGLES,0,opaqueN); gl.colorMask(true,true,true,true); setLight(M,eye,SUNDIR,0); gl.uniform1f(sun.light.ground,0); }
     sun.done = done;
   }
-  const go = (buf,mode,s,n,a) => { if (!n) return; const k = real && (buf === bufs.tri || buf === bufs.animT) ? sun.light : loc; gl.useProgram(k.pr); use(buf); gl.uniform1f(k.a,a); if (mode !== gl.LINES || thick < 2) return gl.drawArrays(mode,s,n);
-    for (let i=0;i<thick*thick;i++) { gl.viewport(i%thick,i/thick|0,w,h); gl.drawArrays(mode,s,n); } gl.viewport(0,0,w,h); }, edge = real ? .06 : 1;
+  const go = (buf,mode,s,n,a) => { if (!n) return; const k = real && (buf === bufs.tri || buf === bufs.animT) ? sun.light : loc; gl.useProgram(k.pr); use(buf); gl.uniform1f(k.a,a); if (k === loc) gl.uniform1f(k.ink,+(real && (buf === bufs.line || buf === bufs.animL))); /* โหมดสมจริงใช้เส้นขอบขาว */ if (mode !== gl.LINES || thick < 2) return gl.drawArrays(mode,s,n);
+    for (let i=0;i<thick*thick;i++) { gl.viewport(i%thick,i/thick|0,w,h); gl.drawArrays(mode,s,n); } gl.viewport(0,0,w,h); }, edge = real ? .4 : 1;
   if (!W || !real) go(bufs.grid,gl.LINES,0,gridN,real ? .12 : 1);
   if (!real || !sun.done) go(bufs.tri,gl.TRIANGLES,0,opaqueN,1);
   go(bufs.line,gl.LINES,0,lineO,edge);
@@ -1267,11 +1323,30 @@ const texts = [], walk = document.createTreeWalker(document.body, NodeFilter.SHO
 while (walk.nextNode()) { const n = walk.currentNode, th = n.data.trim(); if (EN[th]) texts.push([v => n.data = n.data.replace(n.data.trim(), v), th]); }
 document.querySelectorAll('[aria-label]').forEach(e => { const th = e.getAttribute('aria-label'); texts.push([v => e.setAttribute('aria-label',v), th]); });
 texts.push([v => document.title = v, document.title]);
+// ปุ่มอัปเดต: มีเฉพาะเมื่อเปิดจาก exe (#app) หน้าเว็บเขียนไฟล์ตัวเองไม่ได้ จึงบอก exe ผ่านชื่อหน้าต่าง แล้ว exe โหลดตัวใหม่และเปิดให้
+const LATEST = 'https://raw.githubusercontent.com/404TONZ/404tonz-blueprint/main/404tonz-blueprint.html', VER = document.querySelector('h1 small').textContent.trim();
+let updText = 'เช็กอัปเดต', updVer = '';
+function updShow(th = updText, ver = updVer) { updText = th; updVer = ver; $('upd').textContent = i18n(th)+(ver && ' '+ver); $('upd').classList.toggle('new',!!ver); }
+async function updCheck() {
+  updShow('กำลังเช็ก...','');
+  try {
+    const r = await fetch(LATEST,{headers:{Range:'bytes=0-39999'}, cache:'no-store'}), v = r.ok && (await r.text()).match(/>(Beta \d+\.\d+)</)?.[1]; if (!v) throw 0;
+    const n = t => t.match(/\d+/g).map(Number), [a,b] = n(v), [c,d] = n(VER);
+    if (a > c || a === c && b > d) updShow('อัปเดตเป็น',v); else updShow('ใช้ตัวล่าสุดแล้ว','');
+  } catch { updShow('เช็กไม่ได้ ลองอีกครั้ง',''); }
+}
+$('upd').onclick = () => {
+  if (!updVer) return updCheck();
+  const name = document.title, v = updVer; $('upd').disabled = true; updShow('กำลังอัปเดต เดี๋ยวเปิดให้ใหม่',''); document.title = '404TONZ Blueprint [update]';
+  const back = () => { removeEventListener('focus',back); document.title = name; $('upd').disabled = false; updShow('อัปเดตเป็น',v); };
+  addEventListener('focus',back); setTimeout(back,40000); // สำเร็จ = exe ปิดหน้านี้ไปก่อน; พลาด = ปิดกล่องเตือนแล้วกดใหม่ได้เลย
+};
+if (location.hash === '#app') { $('upd').hidden = false; updShow(); updCheck(); }
 function setLang(v) {
   lang = v; document.documentElement.lang = v;
   for (const [set,th] of texts) set(i18n(th));
   $('lang').textContent = v === 'en' ? 'ไทย' : 'English'; $('lang').lang = v === 'en' ? 'th' : 'en';
-  hint(); if (gl) say(tool === 'sel' ? PICK : HELP);
+  updShow(); hint(); if (gl) say(tool === 'sel' ? PICK : HELP);
   ui();
 }
 $('lang').onclick = () => { setLang(lang === 'en' ? 'th' : 'en'); try { localStorage.setItem('once-human-lang',lang); } catch {} };
@@ -1280,7 +1355,7 @@ $('many').onclick = e => { const f = GROUP[e.target.dataset.do]; if (f && sel.si
 $('build').onclick = $('g-end').onclick = toggleBuild; $('g-prev').onclick = () => setStep(guide.i-1); $('g-next').onclick = () => setStep(guide.i+1); $('g-at').oninput = e => setStep(+e.target.value);
 $('up').onclick = () => setLv(cur+1); $('dn').onclick = () => setLv(cur-1);
 $('logo').src = document.querySelector('link[rel=icon]').href;
-$('shot').onclick = shoot; $('real').onclick = toggleReal; $('xray').onclick = toggleX; $('hide').onclick = toggleH; $('undo').onclick = doUndo;
+$('shot').onclick = askShot; $('real').onclick = toggleReal; $('xray').onclick = toggleX; $('hide').onclick = toggleH; $('undo').onclick = doUndo;
 $('alpha').oninput = e => { // เลื่อนแล้วทั้งหลังเปลี่ยนทันที สุดซ้าย = ทึบ
   const v = +e.target.value, was = xray; xray = v > 0; if (v) level = v;
   if (xray !== was) { rebuild(); ui(); } else draw();
@@ -1309,14 +1384,26 @@ function photo(h) { // วาดใหม่ที่ขนาดรูปจร
   const ok = gl.drawingBufferWidth === w && gl.drawingBufferHeight === h; if (ok) { paint(w,h); gl.colorMask(false,false,false,true); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true,true,true,true); c.getContext('2d').drawImage(cv,0,0); }
   mouse = was; picked.forEach(p => sel.add(p)); aim(); step(performance.now()); paint(); return ok ? c : null;
 }
+// Edge/Chrome ให้เลือกที่เก็บเองได้ หน้าออนไลน์กับเบราว์เซอร์อื่นลงโฟลเดอร์ดาวน์โหลด
+const canPick = () => !!window.showSaveFilePicker && !window.claude?.use;
+function askShot() { if (!gl || shooting) return; $('snap-to').textContent = i18n(canPick() ? 'กดบันทึกแล้วเลือกโฟลเดอร์กับตั้งชื่อไฟล์ได้เลย' : 'ไฟล์จะอยู่ในโฟลเดอร์ดาวน์โหลด'); $('snap').returnValue = ''; $('snap').showModal(); $('px').querySelector(':checked').focus(); }
+$('snap-no').onclick = () => $('snap').close();
+$('snap').onclose = () => { if ($('snap').returnValue === 'ok') shoot(+$('px').querySelector(':checked').value); };
+$('px').onchange = e => { try { localStorage.setItem('once-human-px',e.target.value); } catch {} };
+try { const q = $('px').querySelector(`[value="${+localStorage.getItem('once-human-px')}"]`); if (q) q.checked = true; } catch {}
 let shooting = false;
-async function shoot() {
-  if (!gl || shooting) return; shooting = true;
+async function shoot(h) {
+  shooting = true; let to = null;
   try {
-    const h = +$('px').value, c = photo(h), blob = c && await new Promise(f => c.toBlob(f,'image/png')), d = new Date(), t = [d.getHours(),d.getMinutes(),d.getSeconds()].map(v => String(v).padStart(2,'0')).join('');
-    if (!blob) return say('การ์ดจอเครื่องนี้ทำรูปขนาดนี้ไม่ไหว ลองเลือกขนาดเล็กลง');
-    if (await saveFile(`404tonz-${guide ? 'step'+String(guide.i).padStart(3,'0') : 'house'}-${h}p-${t}.png`,blob)) say('บันทึกรูปแล้ว');
-  } finally { shooting = false; }
+    const d = new Date(), t = [d.getHours(),d.getMinutes(),d.getSeconds()].map(v => String(v).padStart(2,'0')).join(''), name = `404tonz-${guide ? 'step'+String(guide.i).padStart(3,'0') : 'house'}-${h}p-${t}.png`;
+    // ถามที่เก็บก่อนทำรูป เพราะเบราว์เซอร์ให้เปิดหน้าต่างนี้ได้แค่ช่วงสั้นๆ หลังกดปุ่ม; id = จำโฟลเดอร์ล่าสุด
+    if (canPick()) try { to = await showSaveFilePicker({id:'house-photo', suggestedName:name, startIn:'pictures', types:[{description:'PNG', accept:{'image/png':['.png']}}]}); } catch (e) { if (e.name === 'AbortError') return; }
+    say('กำลังทำรูป รอแป๊บ'); await new Promise(f => setTimeout(f,60));
+    const c = photo(h), blob = c && await new Promise(f => c.toBlob(f,'image/png'));
+    if (!blob) { await to?.remove?.(); return say('การ์ดจอเครื่องนี้ทำรูปขนาดนี้ไม่ไหว ลองเลือกขนาดเล็กลง'); }
+    if (to) { const w = await to.createWritable(); await w.write(blob); await w.close(); say(`${i18n('บันทึกรูปแล้ว')}: ${to.name}`); }
+    else if (await saveFile(name,blob)) say('บันทึกรูปแล้ว');
+  } catch { say('บันทึกรูปไม่ได้ ลองเลือกโฟลเดอร์อื่น'); } finally { shooting = false; }
 }
 $('load').onclick = () => $('file').click();
 $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1359,13 +1446,14 @@ cv.addEventListener('wheel', e => { // Alt = ความสูงฐาน, ถ
 }, {passive:false});
 addEventListener('keyup', e => { if (e.key === 'Alt') { e.preventDefault(); if (!altUsed) { const a = [0,.5,1,1.5,LOW]; setElev(a[(a.indexOf(elev)+1)%a.length]); } altUsed = true; } });
 addEventListener('keydown', e => {
+  if ($('snap').open) return;
   if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) altUsed = e.ctrlKey || e.shiftKey; return; } // Alt เดี่ยวๆ เท่านั้น ไม่ชนปุ่มเปลี่ยนภาษา
   altUsed = true;
   if (e.target.type === 'number' || e.target.type === 'range' && e.code.startsWith('Page')) return;
   if ((e.ctrlKey||e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); return doUndo(); }
   if (e.ctrlKey||e.metaKey||e.altKey) return;
   if (guide && e.target.type !== 'range' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); return setStep(guide.i+(e.code === 'ArrowLeft' ? -1 : 1)); }
-  const f = {KeyP:() => { if (!e.repeat) shoot(); }, KeyL:toggleReal, KeyV:() => setTool('sel'), KeyB:toggleBuild, Delete:() => { if (sel.size && !carry) GROUP.del(); }, Escape:() => { if (!stop()) { sel.clear(); if (tool !== 'sel') tool = null; } aim(); ui(); say(tool === 'sel' ? PICK : HELP); }, KeyR:() => { if (!e.repeat) smash(); }, KeyF:() => { if (!e.repeat) grab(); }, KeyE:() => { if (!e.repeat) grab(true); }, KeyX:() => setTool('del'), KeyG:() => setTool('glass'), KeyT:toggleX, KeyH:flipPiece, KeyN:toggleH, PageUp:() => setLv(cur+1), PageDown:() => setLv(cur-1)}[e.code];
+  const f = {KeyP:() => { if (!e.repeat) askShot(); }, KeyL:toggleReal, KeyV:() => setTool('sel'), KeyB:toggleBuild, Delete:() => { if (sel.size && !carry) GROUP.del(); }, Escape:() => { if (!stop()) { sel.clear(); if (tool !== 'sel') tool = null; } aim(); ui(); say(tool === 'sel' ? PICK : HELP); }, KeyR:() => { if (!e.repeat) smash(); }, KeyF:() => { if (!e.repeat) grab(); }, KeyE:() => { if (!e.repeat) grab(true); }, KeyX:() => setTool('del'), KeyG:() => setTool('glass'), KeyT:toggleX, KeyH:flipPiece, KeyN:toggleH, PageUp:() => setLv(cur+1), PageDown:() => setLv(cur-1)}[e.code];
   if (f) { e.preventDefault(); f(); }
 });
 new ResizeObserver(() => { icons(); draw(); }).observe(cv);
