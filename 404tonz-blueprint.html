@@ -98,7 +98,7 @@ details>:last-child{padding-bottom:10px!important}
 <body>
 <aside>
   <button id="lang"></button>
-  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.8</small></h1>
+  <h1><img id="logo" alt="" width="52" height="52" style="float:left;margin:0 8px 0 0">404TONZ Blueprint <small style="font-size:11px;font-weight:600;color:#e0a93f;white-space:nowrap">Beta 0.9</small></h1>
   <button id="upd" hidden></button>
   <p id="sub">ออกแบบบ้าน Once Human</p>
   <label id="style-row">สไตล์บ้าน <select id="style"></select></label>
@@ -263,14 +263,13 @@ const K = {
   p1:{n:'เสา',o:'@ Column',c:'13',g:gP,type:'post',tall:4}, p2:{n:'เสาครึ่ง',o:'1/2 @ Column',c:'5',g:gP,type:'post',tall:2},
 };
 const ING = {g:'กรวด (Gravel)', c:'แท่งทองแดง (Copper Ingot)', s:'เศษโลหะ (Metal Scraps)', l:'แก้ว (Glass)', a:'กาว (Adhesive)'};
-// [ชื่อ, เลขลายในโหมดสมจริง, สีผนัง, สีฐาน, สีเพดาน] เลือกสีให้แยกส่วนง่าย ไม่ได้ลอกสีจากเกม
+// สีเทียบจากภาพในเกม แต่ละช่อง = [เลขลายในโหมดสมจริง, สี] ลาย 1 ไม้ 2 ไม้แนวตั้ง 3 หิน 4 ปูน 5 กระเบื้อง; wall = ด้านนอก, back = ด้านใน
 const MAT = {
-  wood:['ไม้',1,[.5,.37,.25],[.17,.125,.095],[.9,.7,.42]],
-  stone:['หิน',3,[.56,.57,.55],[.24,.245,.25],[.86,.7,.47]],
-  concrete:['คอนกรีต',4,[.77,.76,.72],[.38,.375,.36],[.95,.8,.56]],
-}, BRICK = [.72,.36,.21]; // หลังคาส้มอิฐทุกวัสดุ
-const skinOf = p => { const k = K[p.k], t = k.type, M = MAT[p.m]; // เลขลาย 5 = หลังคา, +8 = ฐาน, +12 = เพดาน, 2 = ลายไม้แนวตั้ง
-  return t === 'roof' ? [5,BRICK] : t === 'base' ? [M[1]+8,M[3]] : t === 'ceil' ? [M[1]+12,M[4]] : [p.m === 'wood' && (t === 'post' || k.rail) ? 2 : M[1],M[2]]; };
+  wood:['ไม้',{base:[1,[.42,.32,.23]],wall:[1,[.56,.35,.23]],back:[1,[.37,.29,.22]],ceil:[1,[.31,.27,.22]],roof:[2,[.24,.43,.31]],stair:[1,[.4,.34,.28]],post:[2,[.58,.59,.47]],rail:[2,[.58,.59,.47]],fit:[2,[.64,.66,.53]]}],
+  stone:['หิน',{base:[3,[.63,.62,.56]],wall:[3,[.47,.47,.5]],back:[4,[.82,.77,.68]],ceil:[3,[.57,.56,.59]],roof:[5,[.63,.38,.26]],stair:[1,[.74,.57,.4]],post:[3,[.47,.47,.5]],rail:[4,[.29,.28,.27]],fit:[4,[.88,.88,.87]]}],
+  concrete:['คอนกรีต',{base:[4,[.13,.13,.14]],wall:[4,[.22,.22,.24]],back:[4,[.82,.82,.79]],ceil:[1,[.61,.41,.24]],roof:[4,[.3,.3,.32]],stair:[1,[.57,.34,.2]],post:[4,[.76,.76,.74]],rail:[4,[.27,.28,.31]],fit:[1,[.22,.19,.17]]}],
+};
+const skinOf = (p, back) => MAT[p.m][1][K[p.k].rail ? 'rail' : back ? 'back' : K[p.k].type];
 const isFloor = p => K[p.k].type === 'base' || K[p.k].type === 'ceil';
 const aloft = k => ['ceil','roof'].includes(K[k].type) || !!K[k].sky; // ชิ้นที่ lv นับจากหัวผนัง
 const storey = p => aloft(p.k) ? p.lv - 1 : p.lv;
@@ -772,16 +771,16 @@ function initSun() {
       if(ground>.5){vec2 u=w.xz;c=mix(texture2D(grass,u/5.3).rgb,texture2D(grass,vec2(u.y-u.x,u.x+u.y)/17.).rgb,.35);
         c=pow(c,vec3(2.2))*v*(.4+.4*ns(u*.13)+.3*ns(u*.6));c=mix(c,c.g*vec3(.82,.95,.36),.2+.3*smoothstep(.4,.8,ns(u*.07+9.)));c=mix(c,vec3(lum(c)),.22);}
       else{vec3 T=abs(n.y)>.98?vec3(1,0,0):normalize(vec3(n.z,0.,-n.x)),B=cross(n,T);if(B.y<0.||abs(n.y)>.98&&B.z<0.)B=-B;vec2 u=vec2(dot(w,T),dot(w,B));
-        float k=floor(id+.5),near=clamp(1.3-far/45.,.12,1.);vec3 tone=vec3(1.);
-        if(k>4.5&&k<5.5){ // กระเบื้องส้มอิฐ ลายจางเมื่อไกล ภาพจึงไม่ยิบตอนหมุน
+        float k=floor(id+.5),near=clamp(1.3-far/45.,.12,1.);
+        if(k>4.5&&k<5.5){ // กระเบื้อง ลายจางเมื่อไกล ภาพจึงไม่ยิบตอนหมุน
           float r=u.y/.17,row=floor(r),y=fract(r),x=u.x/.3+mod(row,2.)*.5,j=fract(x);
-          c=lum(pow(skin(concrete,u/2.,.5,T,B,n),vec3(2.2)))*vec3(.86,.31,.14)*mix(1.,.75+.5*hs(vec2(floor(x),row)),near)*(1.-.35*near*(1.-smoothstep(0.,.05,min(j,1.-j))));shine=.03;
+          c=vec3(lum(pow(skin(concrete,u/2.,.5,T,B,n),vec3(2.2)))/.5)*mix(1.,.75+.5*hs(vec2(floor(x),row)),near)*(1.-.35*near*(1.-smoothstep(0.,.05,min(j,1.-j))));shine=.03;
           c*=mix(.93,(1.12-.3*y)*(1.-.72*smoothstep(.86,.97,y)),near);n=normalize(n+B*(.22*near*(.5-y)));}
-        else{
-          if(k>12.5){k-=12.;tone=vec3(3.4,2.5,1.3);}else if(k>8.5){k-=8.;tone=vec3(k<2.5?.3:.4);} // เพดานเหลืองอ่อนอมส้ม ฐานไม้เข้มเกือบดำ
+        else{ // เอาแค่ความเข้มอ่อนของลาย สีมาจากตาราง MAT
           if(k>1.5&&k<2.5){u=u.yx;vec3 h=T;T=B;B=h;}
-          if(k<2.5){c=skin(wood,u/2.3,1.1,T,B,n);shine=.05;}else{if(tone.r>1.)tone*=k<3.5?.5:.36;if(k<3.5)c=skin(stone,u/2.7,1.6,T,B,n);else{c=skin(concrete,u/3.5,.7,T,B,n);shine=.03;}}
-          c=pow(c,vec3(2.2));if(k<2.5)c=mix(c,vec3(lum(c))*vec3(1.14,1.,.8),.8)*.8;c*=tone;}
+          if(k<2.5){c=skin(wood,u/2.3,1.1,T,B,n);shine=.05;}else if(k<3.5)c=skin(stone,u/2.7,1.6,T,B,n);else{c=skin(concrete,u/3.5,.7,T,B,n);shine=.03;}
+          c=vec3(mix(1.,min(lum(pow(c,vec3(2.2)))/(k<2.5?.14:k<3.5?.21:.5),1.8),.8));}
+        c*=pow(v,vec3(2.2));
         c*=.86+.28*ns(u*.5);}
       vec3 sun=vec3(4.3,3.65,2.7),e;float d=max(dot(n,L),0.)*step(0.,dot(g,L));if(ground>.5)d=mix(d,1.,.25);
       e=c*sun*d*lit(map,q);
@@ -869,11 +868,23 @@ function stamp(tex, full, a = 1) { const k = sun.copy; gl.useProgram(k.pr); gl.u
 function put(b, data) { gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,data.BYTES_PER_ELEMENT ? data : new Float32Array(data),gl.DYNAMIC_DRAW); }
 function use(b) { gl.bindBuffer(gl.ARRAY_BUFFER,b); ['p','n','c'].forEach((n,i) => gl.vertexAttribPointer(loc[n],3,gl.FLOAT,false,36,i*12)); }
 // see = ชิ้นใส ใช้เส้นสว่างให้เห็นบนพื้นมืด; [wide,tall,rise] = ยืดหดและยกตอนมีโมชั่น
+// ผนังมีสองด้าน: ด้านที่มีพื้นหรือเพดานมากกว่าคือในบ้าน (นับพื้นที่ตีนผนังก่อน) เท่ากันใช้ทิศของชิ้น; คืน 1 = ด้าน +z หรือด้านนูนอยู่นอกบ้าน
+const holds = (w, [x,z]) => { const q = ring(w).map(([a,b]) => (b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])); return q.every(v => v >= 0) || q.every(v => v <= 0); };
+const crosses = ([x,z], d, [a,b]) => { const s = q => d[0]*(q[1]-z)-d[2]*(q[0]-x), i = s(a), j = s(b); if (i*j >= 0) return false; const k = i/(i-j); return (a[0]+(b[0]-a[0])*k-x)*d[0]+(a[1]+(b[1]-a[1])*k-z)*d[2] > 0; };
+function outer(p) {
+  const y = alt(p), pts = K[p.k].curve ? [.8,1.2].map(v => [U*v*Math.SQRT1_2-U/2,U*v*Math.SQRT1_2-U/2]) : [[0,-.4],[0,.4]], hub = rot([-U/2,-U/2],p.a);
+  const [a,b] = pts.map(q => { const r = rot(q,p.a), at = [r[0]+p.x,r[1]+p.z]; let n = 0;
+    for (const f of pieces) if (isFloor(f) && Math.abs(f.x-at[0]) < U && Math.abs(f.z-at[1]) < U && hulls(f).some(w => holds(w,at))) n += Math.abs(alt(f)-y) < .1 ? 100 : 1;
+    const d = K[p.k].curve ? unit([r[0]-hub[0],0,r[1]-hub[1]]).map(v => v*Math.sign(q[0]+U/2-U*Math.SQRT1_2)) : unit([r[0],0,r[1]]);
+    return n+(pieces.some(w => w !== p && K[w.k].type === 'wall' && !K[w.k].rail && Math.abs(alt(w)-y) < .1 && crosses(at,d,tips(w).map(t => t[0]))) ? 10 : 0); }); // ระเบียงมีหลังคามีพื้นทั้งสองด้าน จึงดูว่าฝั่งไหนมีผนังกั้นอยู่ตรงข้าม
+  return a >= b ? 1 : -1;
+}
 function emit(p, col, tr, ln, see, [wide,tall,rise] = [1,1,0]) {
-  const [id,tone] = col ? [0,col] : skinOf(p); col = tone; const face = [col[0]+2*id,col[1],col[2]];
-  const M = mesh(p), [cx,cy,cz] = M.at, c = Math.cos(p.a), s = Math.sin(p.a), y = alt(p)+rise, dark = col.map(v => see ? v*.35+.65 : v*.45);
+  const pack = ([id,c]) => [c[0]+2*id,c[1],c[2]], two = !col && K[p.k].type === 'wall' && !K[p.k].rail, curve = K[p.k].curve, skin = col ? [0,col] : skinOf(p); col = skin[1];
+  const face = pack(skin), back = two && pack(skinOf(p,1)), out = two && outer(p);
+  const M = mesh(p), [cx,cy,cz] = M.at, c = Math.cos(p.a), s = Math.sin(p.a), y = alt(p)+rise, dark = col.map(v => see ? v*.35+.65 : Math.max(...col) < .33 ? v+.2 : v*.45); // ชิ้นสีดำใช้เส้นสว่างกว่าผิว
   const pos = (a,b,d) => { a = cx+(a-cx)*wide; d = cz+(d-cz)*wide; return [a*c-d*s+p.x, cy+(b-cy)*tall+y, a*s+d*c+p.z]; };
-  for (let i=0;i<M.t.length;i+=6) { const [a,b,d,e,f,g] = M.t.slice(i,i+6); tr.push(...pos(a,b,d), e*c-g*s, f, e*s+g*c, ...face); }
+  for (let i=0;i<M.t.length;i+=6) { const [a,b,d,e,f,g] = M.t.slice(i,i+6); tr.push(...pos(a,b,d), e*c-g*s, f, e*s+g*c, ...(two && (curve ? e*(a+U/2)+g*(d+U/2) : g)*out < -.01 ? back : face)); }
   for (let i=0;i<M.l.length;i+=3) ln.push(...pos(M.l[i],M.l[i+1],M.l[i+2]), 0,0,0, ...dark);
 }
 
@@ -1553,6 +1564,11 @@ ok(Math.abs(snap('c1',0,[1.75,5.25],0,'wood')?.z-5.25) < .01, 'พื้นย�
     // ลำดับสร้าง: ครบทุกชิ้น ฐานมาก่อน ทุกชิ้นมีที่เกาะ
     for (const st of Object.values(STYLES)) { pieces = surprise(st); const all = pieces, seq = plan(); ok(pieces === all && new Set(seq).size === all.length && K[seq[0].k].type === 'base', 'ลำดับสร้างครบ');
       seq.forEach((p,i) => { pieces = seq.slice(0,i); ok(K[p.k].type === 'base' || pieces.some(q => slots(p.k,q,p).length), 'ชิ้นลอยในลำดับสร้าง '+p.k); }); }
+    { // สีผนังสองด้าน: ห้อง 1 ช่องมีระเบียงด้านหน้า หมุนผนังทางไหนด้านนอกก็ต้องหันออก
+      const at = (k,x,z,a) => ({k,m:'wood',lv:0,x,z,a,y:0,u:0,w:U,g:0});
+      for (const spin of [0,Math.PI]) { const back = at('w1',0,-U/2,spin), front = at('w1',0,U/2,spin), curve = at('w6',9*U,0,0), flip = spin ? -1 : 1;
+        pieces = [at('f1',0,0,0),at('f1',0,U,0),back,front,curve,at(spin ? 'f5' : 'f7',9*U,0,0)]; ok(outer(back) === -flip && outer(front) === flip && outer(curve) === (spin ? 1 : -1), 'ด้านนอกของผนัง'); }
+    }
     const mine = pieces;
     for (const st of Object.values(STYLES)) for (let i=0;i<20;i++) { pieces = []; for (const p of surprise(st)) { ok(inside(p) && !clash(p), 'บ้านสุ่มมีชิ้นชนกัน'); pieces.push(p); } }
     pieces = mine;
