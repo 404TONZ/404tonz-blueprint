@@ -20,7 +20,7 @@ New versions show an update button inside the program.
 - Step-by-step build guide with the material list
 - Surprise me: ready-made house designs in many styles
 - Realistic mode with five locations, any time of day and four graphics levels
-- Walk or fly through your house
+- Walk or fly through your house, with an optional FPS counter
 - Outdoor decor, furniture and lamps
 - Photo mode, and pictures up to 4K
 - Videos up to 4K: build, cinematic with automatic camera angles, or day to night
