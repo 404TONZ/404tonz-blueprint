@@ -37,8 +37,8 @@ New versions show an update button inside the program.
 | R / F | Delete / move |
 | I | Hide pieces for now |
 | M | Normal, walk or fly |
-| Right click (walk / fly) | Build menu |
-| Alt + Right click (walk / fly) | Put the piece down, then delete |
+| Right click (walk / fly) | Put the piece down, then open the build menu |
+| Alt + Right click (walk / fly) | Delete the piece you point at |
 | L | Realistic mode |
 | O | Photo mode |
 | P | Save a picture |
